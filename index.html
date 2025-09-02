@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pengatur Keuangan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gradient-to-br from-indigo-500 via-blue-500 to-teal-400 min-h-screen flex flex-col items-center p-6 text-white font-sans">
+
+  <!-- Header -->
+  <h1 class="text-4xl font-extrabold mb-6 drop-shadow-xl tracking-wide animate-pulse">💸 Pengatur Keuangan</h1>
+
+  <!-- Form Input -->
+  <div class="bg-white text-gray-800 p-6 rounded-3xl shadow-2xl w-full max-w-lg mb-6 transform transition hover:scale-105">
+    <h2 class="text-xl font-bold mb-4 text-center">Tambah Transaksi</h2>
+    <form id="transactionForm" class="flex flex-col gap-4">
+      <input type="text" id="description" placeholder="Deskripsi (contoh: Gaji / Makan)" class="p-3 rounded-xl border focus:ring-4 focus:ring-blue-400 outline-none" required>
+      <input type="number" id="amount" placeholder="Jumlah (contoh: 500000)" class="p-3 rounded-xl border focus:ring-4 focus:ring-blue-400 outline-none" required>
+      <select id="type" class="p-3 rounded-xl border focus:ring-4 focus:ring-blue-400 outline-none">
+        <option value="income">Pemasukan</option>
+        <option value="expense">Pengeluaran</option>
+      </select>
+      <button type="submit" class="bg-gradient-to-r from-blue-500 to-teal-400 text-white py-3 rounded-xl font-bold hover:opacity-90 shadow-lg transition">➕ Tambahkan</button>
+    </form>
+  </div>
+
+  <!-- Ringkasan -->
+  <div class="grid grid-cols-3 gap-4 w-full max-w-lg mb-6">
+    <div class="bg-green-500 p-4 rounded-2xl shadow-md text-center transform transition hover:scale-105">
+      <h3 class="text-lg font-bold">Pemasukan</h3>
+      <p id="totalIncome" class="text-2xl mt-2 font-extrabold">Rp 0</p>
+    </div>
+    <div class="bg-red-500 p-4 rounded-2xl shadow-md text-center transform transition hover:scale-105">
+      <h3 class="text-lg font-bold">Pengeluaran</h3>
+      <p id="totalExpense" class="text-2xl mt-2 font-extrabold">Rp 0</p>
+    </div>
+    <div class="bg-yellow-400 p-4 rounded-2xl shadow-md text-center transform transition hover:scale-105">
+      <h3 class="text-lg font-bold">Saldo</h3>
+      <p id="balance" class="text-2xl mt-2 font-extrabold">Rp 0</p>
+    </div>
+  </div>
+
+  <!-- Grafik -->
+  <div class="bg-white p-6 rounded-3xl shadow-lg w-full max-w-lg mb-6">
+    <h2 class="text-xl font-bold mb-4 text-gray-700 text-center">📊 Grafik Keuangan</h2>
+    <canvas id="financeChart"></canvas>
+  </div>
+
+  <!-- Daftar Transaksi -->
+  <div class="bg-white text-gray-800 p-6 rounded-3xl shadow-lg w-full max-w-lg">
+    <h2 class="text-xl font-bold mb-4 text-center">📑 Daftar Transaksi</h2>
+    <ul id="transactionList" class="flex flex-col gap-3"></ul>
+  </div>
+
+  <script>
+    const form = document.getElementById("transactionForm");
+    const transactionList = document.getElementById("transactionList");
+    const totalIncomeEl = document.getElementById("totalIncome");
+    const totalExpenseEl = document.getElementById("totalExpense");
+    const balanceEl = document.getElementById("balance");
+
+    let transactions = [];
+    let totalIncome = 0;
+    let totalExpense = 0;
+
+    // Chart.js
+    const ctx = document.getElementById("financeChart").getContext("2d");
+    const financeChart = new Chart(ctx, {
+      type: "doughnut",
+      data: {
+        labels: ["Pemasukan", "Pengeluaran"],
+        datasets: [{
+          data: [0, 0],
+          backgroundColor: ["#22c55e", "#ef4444"],
+          borderWidth: 2,
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { position: "bottom" }
+        }
+      }
+    });
+
+    form.addEventListener("submit", function(e) {
+      e.preventDefault();
+      
+      const description = document.getElementById("description").value;
+      const amount = parseInt(document.getElementById("amount").value);
+      const type = document.getElementById("type").value;
+
+      const transaction = { description, amount, type };
+      transactions.push(transaction);
+
+      if (type === "income") {
+        totalIncome += amount;
+      } else {
+        totalExpense += amount;
+      }
+
+      updateUI();
+      form.reset();
+    });
+
+    function updateUI() {
+      transactionList.innerHTML = "";
+      transactions.forEach((t, i) => {
+        const li = document.createElement("li");
+        li.className = "p-4 rounded-xl flex justify-between items-center shadow-md transform transition hover:scale-105 " +
+                       (t.type === "income" ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700");
+        li.innerHTML = `
+          <span class="font-semibold">${t.type === "income" ? "➕" : "➖"} ${t.description}</span>
+          <span class="font-bold">Rp ${t.amount.toLocaleString()}</span>
+        `;
+        transactionList.appendChild(li);
+      });
+
+      totalIncomeEl.textContent = "Rp " + totalIncome.toLocaleString();
+      totalExpenseEl.textContent = "Rp " + totalExpense.toLocaleString();
+      balanceEl.textContent = "Rp " + (totalIncome - totalExpense).toLocaleString();
+
+      // Update chart
+      financeChart.data.datasets[0].data = [totalIncome, totalExpense];
+      financeChart.update();
+    }
+  </script>
+
+</body>
+</html>
